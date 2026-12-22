@@ -279,13 +279,16 @@ function listView(r, f) {
    plus any steps listed in "with" (1-based step numbers). */
 function spans(r) {
   const row = Object.fromEntries(r.ingredients.map((i, k) => [i.id, k]));
-  const out = [];
+  const out = [], carry = [];
   r.steps.forEach((s, k) => {
     let rows = (s.uses || []).map(u => row[u]).filter(x => x != null);
-    if (!s.new && k > 0) rows.push(...out[k - 1]);
-    (s.with || []).forEach(n => out[n - 1] && rows.push(...out[n - 1]));
-    if (!rows.length) rows = [0, r.ingredients.length - 1];
-    out.push([Math.min(...rows), Math.max(...rows)]);
+    if (!s.new && k > 0 && carry[k - 1]) rows.push(...carry[k - 1]);
+    (s.with || []).forEach(n => carry[n - 1] && rows.push(...carry[n - 1]));
+    // a step with no ingredients and nothing before it (e.g. preheating) spans the
+    // whole column, but the next step must not inherit that full span
+    if (!rows.length) { out.push([0, r.ingredients.length - 1]); carry.push(null); return; }
+    const sp = [Math.min(...rows), Math.max(...rows)];
+    out.push(sp); carry.push(sp);
   });
   return out;
 }
